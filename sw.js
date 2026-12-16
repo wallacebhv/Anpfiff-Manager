@@ -1,5 +1,5 @@
 // Bei jeder neuen Spielversion VERSION hochzählen, dann holt sich die App das Update.
-const VERSION='374';
+const VERSION='375';
 const C='anpfiff-'+VERSION;
 const FILES=['./','index.html','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/maskable-192.png','icons/maskable-512.png','icons/apple-touch-icon.png','icons/icon-180.png','icons/icon-32.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)))});
