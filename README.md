@@ -1,7 +1,7 @@
 # Anpfiff-Manager
 Fußball-Manager im Comic-Stil als Web-App (PWA).
 
-Spielen und installieren: https://wallacebhv.github.io/anpfiff-manager/
+Spielen und installieren: https://wallacebhv.github.io/Anpfiff-Manager/
 In Chrome öffnen, dann ⋮ → „App installieren“.
 
 - `index.html`: das Spiel
