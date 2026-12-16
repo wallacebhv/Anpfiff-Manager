@@ -630,21 +630,22 @@ function admH(p){var h=5381,s=p+"|fwm";for(var i=0;i<s.length;i++)h=((h<<5)+h+s.
 var admSt="",admMsg="";
 var admOk=false;
 
-/* Private Namensdatei: liegt nur im Cache dieses Geräts, der Service Worker zeigt sie statt der öffentlichen Seite. */
 function fwmPack(){try{return localStorage.getItem("fwm-pack")==="1"}catch(e){return false}}
 function fwmPriv(on,drop){if(!window.caches)return Promise.resolve();return caches.open("anpfiff-privat").then(function(c){var ps=[on?c.put("privat-an",new Response("1")):c.delete("privat-an")];if(drop)ps.push(c.delete("privat.html"));return Promise.all(ps)}).catch(function(){})}
-document.addEventListener("change",function(ev){var f=ev.target;if(!f||f.id!=="admpack"||!f.files||!f.files[0])return;var file=f.files[0];
- var done=function(m){admMsg=m;try{menuPaint()}catch(e){}};
+var nmMsg="";
+function nmGo(nm){if(live){nmMsg="Umschalten geht nur, wenn kein Spiel läuft.";render();return}save();try{localStorage.setItem("fwm-names",nm);sessionStorage.setItem("fwm-skip-title","1")}catch(e){}fwmPriv(nm==="o").then(function(){location.reload()})}
+document.addEventListener("change",function(ev){var f=ev.target;if(!f||f.id!=="nmpack"||!f.files||!f.files[0])return;var file=f.files[0];
+ var done=function(m){nmMsg=m;try{render()}catch(e){}};
  file.text().then(function(txt){
-  if(txt.length<500000||!/var NMIG=\{"p":\{"/.test(txt)||txt.indexOf('Anpfiff-Manager')<0){done("Das ist nicht die private Spieldatei.");return}
+  if(txt.length<500000||!/var NMIG=\{"p":\{"/.test(txt)||txt.indexOf('Anpfiff-Manager')<0){done("Das ist nicht deine private Datei (anpfiff-privat-….html).");return}
   if(!window.caches){done("Dieser Browser kann die Datei nicht speichern.");return}
-  return caches.open("anpfiff-privat").then(function(c){return c.put("privat.html",new Response(txt,{headers:{"Content-Type":"text/html; charset=utf-8"}}))}).then(function(){try{localStorage.setItem("fwm-pack","1")}catch(e){}done("Private Datei gespeichert. Jetzt kannst du auf Originalnamen umschalten.")})
+  return caches.open("anpfiff-privat").then(function(c){return c.put("privat.html",new Response(txt,{headers:{"Content-Type":"text/html; charset=utf-8"}}))}).then(function(){try{localStorage.setItem("fwm-pack","1")}catch(e){}nmGo("o")})
  }).catch(function(){done("Die Datei ließ sich nicht lesen.")})});
 function admHtml(){
   var h='<div class="mmb"><h2 style="margin:0 0 8px">🔒 Admin</h2>';
   if(admSt==="set")h+='<p class="meta" style="margin:0 0 8px">Lege eine PIN fest (4 bis 12 Ziffern). Sie hält Neugierige aus diesem Bereich fern, ist aber kein echter Schutz.</p><input id="admpin" class="inp" type="password" inputmode="numeric" autocomplete="off" placeholder="Neue PIN" style="margin-bottom:8px"><button class="btn kick" data-act="admset">PIN speichern</button>';
   else if(admSt==="pin")h+='<p class="meta" style="margin:0 0 8px">PIN eingeben, um den Admin-Bereich zu öffnen.</p><input id="admpin" class="inp" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN" style="margin-bottom:8px"><button class="btn kick" data-act="admopen">Öffnen</button><button class="btn ghost" data-act="admreset" style="margin-top:6px;font-size:13px">PIN vergessen? Tippe RESET ins Feld und hier</button>';
-  else h+='<div class="meta" style="margin:0 0 4px">Namen im Spiel</div><button class="chk" data-act="admnm" data-m="c" role="radio" aria-checked="'+(NMODE==="c")+'" style="margin-top:0"><span class="cbx">'+(NMODE==="c"?'✓':'')+'</span>🎭 Comic-Namen (erfunden)</button><button class="chk" data-act="admnm" data-m="o" role="radio" aria-checked="'+(NMODE==="o")+'"><span class="cbx">'+(NMODE==="o"?'✓':'')+'</span>⚽ Originalnamen (nur privat)</button>'+(fwmPack()?'<p class="meta" style="margin:6px 0 4px">✅ Private Namensdatei ist auf diesem Gerät gespeichert.</p><button class="btn ghost" data-act="admpackx" style="font-size:13px">Private Datei vom Gerät löschen</button>':'<p class="meta" style="margin:6px 0 4px">Für Originalnamen erst einmal deine private Datei laden (anpfiff-privat-….html). Sie bleibt nur auf diesem Gerät.</p><label class="btn ghost" style="display:block;text-align:center;font-size:14px;cursor:pointer">📂 Private Datei wählen<input id="admpack" type="file" accept=".html,text/html" style="display:none"></label>')+'<p class="meta" style="margin:6px 0 4px">Beim Umschalten lädt die Seite neu. Dein Spielstand bleibt, die Namen darin werden mitgetauscht. Mit Originalnamen erscheinen auch die Original-Wappen, die du in den Einstellungen (Zahnrad oben rechts) hinterlegt hast, sonst die Fantasie-Wappen.</p><button class="btn ghost" data-act="admpinx" style="font-size:13px">PIN ändern</button>';
+  else h+='<p class="meta" style="margin:0 0 8px">Echte Namen schaltest du jetzt in den Einstellungen mit einem Haken.</p><button class="btn ghost" data-act="admpinx" style="font-size:13px">PIN ändern</button>';
   if(admMsg)h+='<p class="meta" role="status" style="margin:8px 0 0"><b>'+admMsg+'</b></p>';
   return h+'<button class="btn kick" data-act="admback" style="margin-top:8px">‹ Zurück</button></div>'}
 
@@ -2825,11 +2826,12 @@ function mgPanel(){
 function vSettings(){
   var h='<div class="of"><button class="back" data-act="setback">&#8249; Zurück</button><div class="lgh pu kc"><b>⚙️ Einstellungen</b></div>';
   h+='<div class="kvr" style="padding:2px 10px 4px">'+edHtml()+'<p class="meta" style="margin:0 0 6px;font-size:12px">Neue Spiele starten in der Normal-Edition. Deine Wahl gilt für dieses Gerät, der Spielstand bleibt gleich.</p></div>';
+  h+='<div class="kvr" style="padding:2px 10px 6px"><button class="chk" data-act="nmchk" role="checkbox" aria-checked="'+(NMODE==="o")+'" style="margin-top:8px"><span class="cbx">'+(NMODE==="o"?'✓':'')+'</span>⚽ Echte Namen</button><p class="meta" style="margin:0 0 4px;font-size:12px">'+(NMODE==="o"?'Echte Spieler- und Vereinsnamen sind an. Gilt nur auf diesem Gerät.':fwmPack()?'Schaltet echte Spieler- und Vereinsnamen ein. Gilt nur auf diesem Gerät.':'Beim ersten Einschalten wählst du einmal deine private Datei (anpfiff-privat-….html). Danach reicht der Haken.')+'</p>'+(nmMsg?'<p class="meta" role="status" style="margin:4px 0"><b>'+nmMsg+'</b></p>':'')+'<input id="nmpack" type="file" accept=".html,text/html" style="display:none"></div>';
   h+='<div class="kvr" style="padding:2px 10px 6px"><div class="meta" style="margin:10px 0 4px">Grafik im Live-Spiel</div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:6px">'+[["hoch","✨ Scharf"],["mittel","⚖️ Standard"],["spar","🔋 Akku sparen"]].map(function(x){return '<button class="btn'+(GFX===x[0]?' kick':' ghost')+'" data-act="gfx" data-g="'+x[0]+'" aria-pressed="'+(GFX===x[0])+'" style="min-width:0;font:600 11.5px var(--body);letter-spacing:0;text-transform:none;padding:0 2px;min-height:44px">'+x[1]+'</button>'}).join('')+'</div><p class="meta" style="margin:0 0 4px;font-size:12px">'+(GFX==="hoch"?'Scharf: Das Spielfeld wird in der echten Auflösung deines Bildschirms gezeichnet, mit 60 Bildern pro Sekunde und Rasen-Details. Empfohlen.':GFX==="mittel"?'Standard: feste Auflösung und 40 Bilder pro Sekunde, wie bisher.':'Akku sparen: niedrigere Auflösung, 30 Bilder pro Sekunde und weniger Details. Gut für ältere Handys.')+'</p></div>';
   h+=slotHtml();
-  h+='<details class="kvr"'+(bkOut||bkMsg?' open':'')+'><summary>🔐 Code für ein anderes Gerät</summary><div class="kvb"><p class="meta" style="margin:0 0 8px">Mit dem Code nimmst du deinen Stand auf ein anderes Gerät mit. Wappen sind nicht dabei.</p><button class="btn ghost" data-act="exp" style="min-height:40px">Code erzeugen</button>';
+  h+='<details class="kvr"'+(bkOut||bkMsg?' open':'')+'><summary>🔐 Code für ein anderes Gerät</summary><div class="kvb"><p class="meta" style="margin:0 0 8px">Mit dem Code nimmst du deinen Stand auf ein anderes Gerät oder in die App mit. Deine Wappen, eigenen Vereinsnamen und Einstellungen sind dabei, darum kann der Code sehr lang sein.</p><button class="btn ghost" data-act="exp" style="min-height:40px">Code erzeugen</button>';
   if(bkOut)h+='<textarea class="inp" id="bkOut" readonly rows="4" style="margin-top:10px;font-size:12px">'+bkOut+'</textarea><button class="btn ghost" data-act="cpy" style="margin-top:8px">Code kopieren</button>';
-  h+='<div class="meta" style="margin:16px 0 6px">Spielstand laden: Code hier einfügen</div><textarea class="inp" id="bkIn" rows="3" placeholder="WM1:…" style="font-size:12px"></textarea><button class="btn ghost" data-act="imp" style="margin-top:8px">Laden</button>';
+  h+='<div class="meta" style="margin:16px 0 6px">Spielstand laden: Code hier einfügen</div><textarea class="inp" id="bkIn" rows="3" placeholder="WM2:…" style="font-size:12px"></textarea><button class="btn ghost" data-act="imp" style="margin-top:8px">Laden</button>';
   if(bkMsg)h+='<p style="margin:10px 0 0"><b>'+bkMsg+'</b></p>';
   h+='</div></details>';
   if(!admOk)h+='<details class="kvr"><summary>🛠️ Kader-Check</summary><div class="kvb"><p class="meta" style="margin:0 0 8px">Prüft deinen Kader auf Unstimmigkeiten und repariert sie.'+(testMsg?'<br><b>'+testMsg+'</b>':'')+'</p><button class="btn ghost" data-act="kcheck">Kader-Check</button></div></details>';
@@ -3580,8 +3582,8 @@ document.addEventListener("click",function(e){
   else if(a==="admopen"){var v2=(document.getElementById("admpin")||{}).value||"",h1="";try{h1=localStorage.getItem("fwm-adm")||""}catch(e){}if(admH(v2)===h1){admSt="ok";admOk=true;admMsg=""}else admMsg="Falsche PIN.";menuPaint();return}
   else if(a==="admreset"){var v3=(document.getElementById("admpin")||{}).value||"";if(v3==="RESET"){try{localStorage.removeItem("fwm-adm")}catch(e){}admSt="set";admMsg="PIN zurückgesetzt. Lege eine neue fest."}else admMsg="Tippe RESET (groß geschrieben) ins Feld.";menuPaint();return}
   else if(a==="admpinx"){admSt="set";admMsg="";menuPaint();return}
-  else if(a==="admnm"){var nm=t.dataset.m==="o"?"o":"c";if(nm==="o"&&!fwmPack()){admMsg="Bitte zuerst die private Datei wählen.";menuPaint();return}if(nm!==NMODE&&!live){save();try{localStorage.setItem("fwm-names",nm);sessionStorage.setItem("fwm-skip-title","1")}catch(e){}fwmPriv(nm==="o").then(function(){location.reload()})}return}
-  else if(a==="admpackx"){try{localStorage.removeItem("fwm-pack")}catch(e){}fwmPriv(false,true).then(function(){admMsg="Private Datei gelöscht.";menuPaint()});return}
+  else if(a==="nmchk"){if(NMODE==="o")nmGo("c");else if(fwmPack())nmGo("o");else{var fi=document.getElementById("nmpack");if(fi)fi.click()}return}
+  else if(a==="admnm"){var nm=t.dataset.m==="o"?"o":"c";if(nm!==NMODE&&!live){save();try{localStorage.setItem("fwm-names",nm);sessionStorage.setItem("fwm-skip-title","1")}catch(e){}location.reload()}return}
   else if(a==="edsw"){var ne=t.dataset.e==="weed"||t.dataset.e==="xmas"?t.dataset.e:"norm";if(ne!==EDI&&!live){save();try{localStorage.setItem("fwm-edition2",ne);sessionStorage.setItem("fwm-skip-title","1")}catch(e){}location.reload()}return}
   else if(a==="mnsubback"){admSt="";admMsg="";mnSub=false;menuPaint();return}
   else if(a==="mnsave"){mnMsg=live?"Während eines Spiels kann nicht gesichert werden.":slotAdd()?"Spielstand gesichert.":"Sichern hat nicht geklappt (Speicher voll?).";menuPaint();return}
@@ -3835,12 +3837,15 @@ document.addEventListener("click",function(e){
     }
     save()}
   else if(a==="garall"){S.gar={};gMsg="";if(t.dataset.v==="1"){var c3=0;PL.map(function(p,i){return i}).filter(function(i){return !PL[i].gone&&!PL[i].inj&&!inU2(i)&&!sqIn(i)}).sort(function(a,b){return PL[b].r-PL[a].r}).forEach(function(i){if(c3<3){S.gar[i]=1;c3++}})}save()}
-  else if(a==="exp"){try{bkOut="WM1:"+btoa(unescape(encodeURIComponent(JSON.stringify(S))));bkMsg="Code erzeugt. Kopiere ihn und bewahre ihn sicher auf."}catch(x){bkMsg="Das hat nicht geklappt."}}
+  else if(a==="exp"){try{save();var ls={};for(var li=0;li<localStorage.length;li++){var lk=localStorage.key(li);if(/^(werder-manager|fwm-)/.test(lk)&&!/^fwm-(adm|pack|names)$/.test(lk)&&lk!==LK)ls[lk]=localStorage.getItem(lk)}bkOut="WM2:"+btoa(unescape(encodeURIComponent(JSON.stringify({v:2,ls:ls}))));bkMsg="Code erzeugt ("+Math.round(bkOut.length/1024)+" KB). Tippe auf „Code kopieren“."}catch(x){bkMsg="Das hat nicht geklappt."}}
   else if(a==="cpy"){var ta=document.getElementById("bkOut");try{navigator.clipboard.writeText(bkOut).then(function(){},function(){if(ta){ta.select()}});bkMsg="Kopiert. Falls nichts passiert: Code markieren und von Hand kopieren."}catch(x){if(ta)ta.select();bkMsg="Markiere den Code und kopiere ihn von Hand."}}
   else if(a==="imp"){
     var raw=(document.getElementById("bkIn").value||"").replace(/\s+/g,"");
     if(live)bkMsg="Laden geht nur, wenn kein Spiel läuft.";
-    else if(raw.indexOf("WM1:")!==0)bkMsg="Das ist kein gültiger Code. Er beginnt mit WM1:";
+    else if(raw.indexOf("WM2:")===0){var w2=null;try{w2=JSON.parse(decodeURIComponent(escape(atob(raw.slice(4)))))}catch(x){}
+      if(!w2||!w2.ls||!w2.ls[KEY])bkMsg="Der Code ist kaputt oder unvollständig. Dein Stand ist unverändert.";
+      else{var bak={},wk;try{for(wk in w2.ls)bak[wk]=localStorage.getItem(wk);for(wk in w2.ls)localStorage.setItem(wk,w2.ls[wk]);sessionStorage.setItem("fwm-skip-title","1");location.reload();return}catch(x){try{for(wk in bak){if(bak[wk]===null)localStorage.removeItem(wk);else localStorage.setItem(wk,bak[wk])}}catch(y){}bkMsg="Der Speicher auf diesem Gerät ist zu voll für alle Wappen. Dein Stand ist unverändert."}}}
+    else if(raw.indexOf("WM1:")!==0)bkMsg="Das ist kein gültiger Code. Er beginnt mit WM2: oder WM1:";
     else{
       var old=null,okl=false;
       try{old=localStorage.getItem(KEY);localStorage.setItem(KEY,decodeURIComponent(escape(atob(raw.slice(4)))));var nn=load();if(nn){S=nn;okl=true;save()}else if(old!==null)localStorage.setItem(KEY,old)}catch(x){try{if(old!==null)localStorage.setItem(KEY,old)}catch(y){}}
